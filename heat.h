@@ -6,10 +6,8 @@
 /* El tipo se declara UNA vez: -DUSA_DOUBLE al compilar vuelve a double */
 #ifdef USA_DOUBLE
 typedef double real;
-#define EXP exp
 #else
 typedef float real;
-#define EXP expf
 #endif
 
 #define T_CALIENTE ((real)100.0)
@@ -27,5 +25,30 @@ void heat_fila(real *dst, const real *arr, const real *cen,
 /* Jacobi secuencial. u y v son mallas N*N ya reservadas.
    Devuelve el puntero (u o v) donde ha quedado el resultado final */
 real *jacobi_seq(real *u, real *v, int N, int pasos, int modo);
+
+/* --- verificacion -------------------------------------------------------- */
+
+/* Firma de un campo, acumulada en double aunque el campo sea float.
+   norma2 guarda la SUMA DE CUADRADOS (la norma euclidea es su raiz): asi la
+   firma global de MPI sale sumando las firmas locales. */
+typedef struct
+{
+  double suma;
+  double norma2;
+  double maxabs;
+} firma_t;
+
+/* Pone la firma a cero antes de acumular */
+void firma_inicia(firma_t *f);
+
+/* Anade n valores del campo u a la firma */
+void firma_acumula(firma_t *f, const real *u, size_t n);
+
+/* 1 si las tres componentes de a coinciden con las de la referencia b
+   con un error relativo <= tol; 0 si alguna no */
+int firma_ok(firma_t a, firma_t b, double tol);
+
+/* Mayor diferencia absoluta casilla a casilla entre dos campos */
+double campo_dif_max(const real *a, const real *b, size_t n);
 
 #endif
