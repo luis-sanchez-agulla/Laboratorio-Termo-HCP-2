@@ -6,8 +6,10 @@
 /* El tipo se declara UNA vez: -DUSA_DOUBLE al compilar vuelve a double */
 #ifdef USA_DOUBLE
 typedef double real;
+#define EXP exp
 #else
 typedef float real;
+#define EXP expf
 #endif
 
 #define T_CALIENTE ((real)100.0)

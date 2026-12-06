@@ -1,5 +1,6 @@
 /* heat.c - PASO 1: estado inicial, modo 0 y bucle de iteraciones */
 #include "heat.h"
+#include <math.h>
 
 void heat_init_fila(real *fila, int N, int gi) {
   /* TODO 1: rellena las N columnas de la fila.
@@ -53,11 +54,12 @@ real *jacobi_seq(real *u, real *v, int N, int pasos, int modo) {
       const real *cen = u + (size_t)i * N;
       heat_fila(v + (size_t)i * N, cen - N, cen, cen + N, N, modo);
     }
-
-    /* TODO 5: tras el ultimo intercambio, cual de los dos tiene lo nuevo? */
-
-    real *tmp = u;
-    u = v;
-    v = tmp;
-    return NULL;
   }
+
+  /* TODO 5: tras el ultimo intercambio, cual de los dos tiene lo nuevo? */
+
+  real *tmp = u;
+  u = v;
+  v = tmp;
+  return u;
+}
