@@ -1,0 +1,34 @@
+/* heat.c - PASO 1: estado inicial, modo 0 y bucle de iteraciones */
+#include "heat.h"
+
+void heat_init_fila(real *fila, int N, int gi) {
+  /* TODO 1: rellena las N columnas de la fila.
+     Pista: todo vale T_AMBIENTE salvo una fila global concreta. */
+        for
+}
+
+void heat_fila(real *dst, const real *arr, const real *cen, const real *aba,
+               int N, int modo) {
+  if (modo == 0) {
+    /* TODO 2: media de las cuatro vecinas, columnas 1..N-2.
+       Pista 1: cen aporta dos vecinas (izquierda y derecha).
+       Pista 2: la constante, con (real), como en heat.h. Si escribes
+       0.25 a secas, en float la cuenta pasa por double. */
+  } else {
+    /* PASO 2: conductividad variable. De momento, vacio. */
+  }
+}
+
+real *jacobi_seq(real *u, real *v, int N, int pasos, int modo) {
+  /* TODO 3: inicializa las mallas, fila a fila, con heat_init_fila.
+     Piensa: heat_fila nunca escribe los bordes. Que habra en los bordes
+     de v despues del primer intercambio si solo inicializas u? */
+
+  /* TODO 4: repite `pasos` veces:
+       a) para cada fila interior i, llama a heat_fila
+          (la fila i de una malla empieza en  malla + (size_t)i * N)
+       b) intercambia los punteros u y v */
+
+  /* TODO 5: tras el ultimo intercambio, cual de los dos tiene lo nuevo? */
+  return NULL;
+}
