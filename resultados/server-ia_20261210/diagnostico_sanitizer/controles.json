@@ -1,0 +1,77 @@
+{
+  "fuente_cuda": "#include <cuda_runtime.h>\n#include <stdlib.h>\n__global__ void prueba(int *p, int modo) {\n    if (modo == 1) { p[4] = 7; }\n    else if (modo == 2) { p[0] = p[1] + 1; }\n    else { p[0] = 7; }\n}\nint main(int argc, char **argv) {\n    int *p = 0;\n    int modo = argc > 1 ? atoi(argv[1]) : 0;\n    if (cudaMalloc(&p, 4*sizeof(int)) != cudaSuccess) { return 2; }\n    if (modo != 2) { cudaMemset(p, 0, 4*sizeof(int)); }\n    prueba<<<1,1>>>(p, modo);\n    cudaDeviceSynchronize();\n    cudaFree(p);\n    return 0;\n}\n",
+  "compilacion": {
+    "comando": [
+      "nvcc",
+      "-lineinfo",
+      "-arch=sm_86",
+      "-ccbin",
+      "g++-12",
+      "-o",
+      "/tmp/control-sanitizer-z0t_d5lu/control",
+      "/tmp/control-sanitizer-z0t_d5lu/control.cu"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "pruebas": [
+    {
+      "comando": [
+        "compute-sanitizer",
+        "--tool",
+        "memcheck",
+        "--injection-path",
+        "/home/borja/.local/share/termohpc/compute-sanitizer-2022.4.1",
+        "--error-exitcode",
+        "99",
+        "/tmp/control-sanitizer-z0t_d5lu/control",
+        "0"
+      ],
+      "inicio_utc": "2026-12-10T17:52:11.272905+00:00",
+      "fin_utc": "2026-12-10T17:52:11.254157+00:00",
+      "returncode": 0,
+      "esperado": 0,
+      "stdout": "========= COMPUTE-SANITIZER\n========= ERROR SUMMARY: 0 errors\n",
+      "stderr": ""
+    },
+    {
+      "comando": [
+        "compute-sanitizer",
+        "--tool",
+        "memcheck",
+        "--injection-path",
+        "/home/borja/.local/share/termohpc/compute-sanitizer-2022.4.1",
+        "--error-exitcode",
+        "99",
+        "/tmp/control-sanitizer-z0t_d5lu/control",
+        "1"
+      ],
+      "inicio_utc": "2026-12-10T17:52:11.254279+00:00",
+      "fin_utc": "2026-12-10T17:52:11.699703+00:00",
+      "returncode": 99,
+      "esperado": 99,
+      "stdout": "========= COMPUTE-SANITIZER\n========= Invalid __global__ write of size 4 bytes\n=========     at 0x1a0 in /tmp/control-sanitizer-z0t_d5lu/control.cu:4:prueba(int *, int)\n=========     by thread (0,0,0) in block (0,0,0)\n=========     Address 0x71dcf0200010 is out of bounds\n=========     and is 1 bytes after the nearest allocation at 0x71dcf0200000 of size 16 bytes\n=========     Saved host backtrace up to driver entry point at kernel launch time\n=========     Host Frame:cuLaunchKernel [0x367cab]\n=========                in /lib/x86_64-linux-gnu/libcuda.so.1\n=========     Host Frame:__cudart798 [0xfd5b]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:cudaLaunchKernel [0x6bc5b]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:cudaError cudaLaunchKernel<char>(char const*, dim3, dim3, void**, unsigned long, CUstream_st*) [0xaff7]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:__device_stub__Z6pruebaPii(int*, int) [0xae7f]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:prueba(int*, int) [0xaebd]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:main [0xaccd]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:../sysdeps/nptl/libc_start_call_main.h:74:__libc_start_call_main [0x2a1ca]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:../csu/libc-start.c:347:__libc_start_main [0x2a28b]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:_start [0xaad5]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n========= \n========= Program hit cudaErrorLaunchFailure (error 719) due to \"unspecified launch failure\" on CUDA API call to cudaDeviceSynchronize.\n=========     Saved host backtrace up to driver entry point at error\n=========     Host Frame: [0x464326]\n=========                in /lib/x86_64-linux-gnu/libcuda.so.1\n=========     Host Frame:cudaDeviceSynchronize [0x46b1a]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:main [0xacd2]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:../sysdeps/nptl/libc_start_call_main.h:74:__libc_start_call_main [0x2a1ca]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:../csu/libc-start.c:347:__libc_start_main [0x2a28b]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:_start [0xaad5]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n========= \n========= Program hit cudaErrorLaunchFailure (error 719) due to \"unspecified launch failure\" on CUDA API call to cudaFree.\n=========     Saved host backtrace up to driver entry point at error\n=========     Host Frame: [0x464326]\n=========                in /lib/x86_64-linux-gnu/libcuda.so.1\n=========     Host Frame:cudaFree [0x51cf1]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:main [0xacde]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:../sysdeps/nptl/libc_start_call_main.h:74:__libc_start_call_main [0x2a1ca]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:../csu/libc-start.c:347:__libc_start_main [0x2a28b]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:_start [0xaad5]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n========= \n========= ERROR SUMMARY: 3 errors\n",
+      "stderr": ""
+    },
+    {
+      "comando": [
+        "compute-sanitizer",
+        "--tool",
+        "initcheck",
+        "--injection-path",
+        "/home/borja/.local/share/termohpc/compute-sanitizer-2022.4.1",
+        "--error-exitcode",
+        "99",
+        "/tmp/control-sanitizer-z0t_d5lu/control",
+        "2"
+      ],
+      "inicio_utc": "2026-12-10T17:52:11.699801+00:00",
+      "fin_utc": "2026-12-10T17:52:12.049177+00:00",
+      "returncode": 99,
+      "esperado": 99,
+      "stdout": "========= COMPUTE-SANITIZER\n========= Uninitialized __global__ memory read of size 4 bytes\n=========     at 0x100 in /tmp/control-sanitizer-z0t_d5lu/control.cu:5:prueba(int *, int)\n=========     by thread (0,0,0) in block (0,0,0)\n=========     Address 0x774308200004\n=========     Saved host backtrace up to driver entry point at kernel launch time\n=========     Host Frame:cuLaunchKernel [0x367cab]\n=========                in /lib/x86_64-linux-gnu/libcuda.so.1\n=========     Host Frame:__cudart798 [0xfd5b]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:cudaLaunchKernel [0x6bc5b]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:cudaError cudaLaunchKernel<char>(char const*, dim3, dim3, void**, unsigned long, CUstream_st*) [0xaff7]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:__device_stub__Z6pruebaPii(int*, int) [0xae7f]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:prueba(int*, int) [0xaebd]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:main [0xaccd]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n=========     Host Frame:../sysdeps/nptl/libc_start_call_main.h:74:__libc_start_call_main [0x2a1ca]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:../csu/libc-start.c:347:__libc_start_main [0x2a28b]\n=========                in /lib/x86_64-linux-gnu/libc.so.6\n=========     Host Frame:_start [0xaad5]\n=========                in /tmp/control-sanitizer-z0t_d5lu/control\n========= \n========= ERROR SUMMARY: 1 error\n",
+      "stderr": ""
+    }
+  ]
+}

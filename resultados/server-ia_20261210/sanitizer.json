@@ -1,0 +1,108 @@
+{
+  "fecha_utc": "2026-12-10T17:52:55.563252+00:00",
+  "version": "NVIDIA (R) Compute Sanitizer\nCopyright (c) 2020-2023 NVIDIA Corporation\nVersion 2022.4.1",
+  "ejecutable": "/usr/bin/compute-sanitizer",
+  "bibliotecas": {
+    "libsanitizer-collection.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libsanitizer-collection.so",
+    "libTreeLauncherTargetInjection.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libTreeLauncherTargetInjection.so",
+    "libTreeLauncherPlaceholder.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libTreeLauncherPlaceholder.so",
+    "libTreeLauncherTargetUpdatePreloadInjection.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libTreeLauncherTargetUpdatePreloadInjection.so",
+    "libInterceptorInjectionTarget.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libInterceptorInjectionTarget.so",
+    "TreeLauncherTargetLdPreloadHelper": "/usr/bin/TreeLauncherTargetLdPreloadHelper",
+    "TreeLauncherSubreaper": "/usr/bin/TreeLauncherSubreaper",
+    "libsanitizer-public.so": "/usr/lib/nvidia-cuda-toolkit/compute-sanitizer/libsanitizer-public.so"
+  },
+  "fuentes_sha256": {
+    "validar_gpu.py": "72f9264803a68c838a0531468ec5a1e2628fa508c55d8f8e4ff4a353aa54b8f0",
+    "Lab2_ej4.cu": "ed5df75a21f5f124ff2e730f8ad76b48d5acac1082a47f3436e3cf3692d89b4f",
+    "heat.c": "064db2e491e5444215e0bc04a3ff4ca3d31a246a8109aa86c604a9035401624f",
+    "heat.h": "52257b85c72bcc67779cf8fd28c7eedd2c21bfab00b5de23846f2025b1bad26f"
+  },
+  "binarios_sha256": {
+    "Lab2_ej4": "bfdce58806d7151c8c882a40f2e775159f3a5f66c11abb18638ce083bf430496",
+    "Lab2_ej4_rapido": "d551a96f426a7e3cf1718030073bfc102e1a55690ea48c087eb3a8bc47a0a882"
+  },
+  "pruebas": [
+    {
+      "nombre": "memcheck_preciso_modo0_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_preciso_modo0_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_preciso_modo1_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_preciso_modo1_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_rapido_modo0_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_rapido_modo0_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_rapido_modo1_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "memcheck_rapido_modo1_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_preciso_modo0_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_preciso_modo0_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_preciso_modo1_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_preciso_modo1_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_rapido_modo0_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_rapido_modo0_n1025",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_rapido_modo1_n65",
+      "returncode": 0,
+      "correcto": true
+    },
+    {
+      "nombre": "initcheck_rapido_modo1_n1025",
+      "returncode": 0,
+      "correcto": true
+    }
+  ],
+  "correcto": true
+}

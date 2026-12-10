@@ -1,0 +1,24 @@
+{
+  "grupo": "diagnostico_layout",
+  "comando": [
+    "/usr/bin/compute-sanitizer",
+    "--tool",
+    "memcheck",
+    "--injection-path",
+    "/home/borja/.local/share/termohpc/compute-sanitizer-2022.4.1",
+    "--error-exitcode",
+    "99",
+    "/home/borja/CAR/termohpc2_20261210.VJVlVTbV/Lab2_ej4",
+    "65",
+    "9",
+    "0",
+    "32",
+    "8",
+    "1"
+  ],
+  "inicio_utc": "2026-12-10T17:50:18.699170+00:00",
+  "fin_utc": "2026-12-10T17:50:19.169500+00:00",
+  "returncode": 0,
+  "stdout": "========= COMPUTE-SANITIZER\ncuda,float,65,9,0,256,1,0.000587,0.000587,0.000587,9.593904052734e+04,2.790925823985e+06,100.000000,32,8,0.0133,0.4772,0.0961,18.65\n========= ERROR SUMMARY: 0 errors\n",
+  "stderr": ""
+}

@@ -29,6 +29,28 @@ def tabla(rows):
     return "\n".join(lines)
 
 
+def resumen_sanitizer(out):
+    path = out / "sanitizer.json"
+    if not path.is_file():
+        return ("Los intentos originales de Compute Sanitizer no pudieron instrumentar el binario. "
+                "Los errores se conservan en registros.jsonl y los archivos memcheck/initcheck. "
+                "No consta una validación de memoria completada. La verificación numérica sí pasó.")
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    tests = summary["pruebas"]
+    if not summary["correcto"] or not tests or not all(p["correcto"] and p["returncode"] == 0 for p in tests):
+        raise RuntimeError("La última validación de Compute Sanitizer no ha pasado.")
+    return (f"Compute Sanitizer completó {len(tests)} comprobaciones sin errores: memcheck con "
+            "detección de fugas e initcheck, modos 0 y 1, binarios expf y __expf, N=65 y N=1025, "
+            "9 pasos y bloques de 32×8. Son tamaños con bloques incompletos. "
+            "Los registros están en sanitizer.json, registros.jsonl y los nuevos archivos memcheck/initcheck. "
+            "El fallo inicial se resolvió reuniendo las bibliotecas y los ejecutables auxiliares separados "
+            "por el paquete de Ubuntu; no fue necesario actualizar CUDA ni el controlador. "
+            "Se conservan los intentos fallidos y el diagnóstico en diagnostico_sanitizer/DIAGNOSTICO.md. "
+            "Un control separado confirmó que la herramienta detecta una escritura fuera de límites "
+            "y una lectura sin inicializar. Los tiempos instrumentados no se usan para medir rendimiento. "
+            "La comprobación numérica de campos completos se conserva por separado.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("resultados", type=Path)
@@ -348,10 +370,7 @@ def main():
         "a partir de 512. En modo 1 la GPU gana en todos los tamaños medidos, incluido N=32, bajo el alcance "
         "del cronómetro descrito al principio.",
         "## Archivos de evidencia",
-        "Compute Sanitizer 2022.4.1 no pudo instrumentar el binario en este entorno. "
-        "Los intentos y errores están conservados en registros.jsonl y los archivos memcheck/initcheck. "
-        "Esta herramienta no aporta una validación de memoria completada. "
-        "La verificación numérica de campos completos sí pasó; son comprobaciones distintas.",
+        resumen_sanitizer(out),
         "registros.jsonl conserva comandos, fechas UTC, códigos de salida, stdout y stderr. medidas.csv contiene "
         "las salidas numéricas y las tablas derivadas se regeneran con analizar_campana.py. "
         "Los binarios y campos grandes se conservan en el directorio remoto indicado en los registros. "

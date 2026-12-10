@@ -24,7 +24,9 @@ python3 analizar_campana.py resultados/nueva_campana
 
 La campaña usa NumPy y el análisis requiere Matplotlib. Para otra GPU se puede sobrescribir `NVFLAGS`, y para otra versión de CUDA, `NVCC_CCBIN`. Las opciones exactas quedan en el Makefile.
 
-`validar_gpu.py` añade tres ensayos largos de aritmética GPU y los intentos de memcheck/initcheck. En el entorno medido, Compute Sanitizer no pudo instrumentar el ejecutable. Ese fallo de la herramienta está registrado y no se presenta como una comprobación de memoria superada.
+`validar_gpu.py` ejecuta 16 comprobaciones con memcheck (incluidas fugas) e initcheck: dos modos, versiones expf y __expf y tamaños 65 y 1025 con bloques incompletos. Después añade tres ensayos largos de aritmética GPU. La opción `--solo-sanitizer` permite repetir únicamente las comprobaciones de memoria. Exige código de salida cero y `ERROR SUMMARY: 0 errors`; devuelve un error si alguna prueba no pasa.
+
+En Ubuntu, las bibliotecas de Compute Sanitizer están separadas de sus ejecutables auxiliares. `--injection-path` necesita encontrar ambos en la misma carpeta. El script los reúne mediante enlaces en una carpeta temporal del usuario, sin cambiar la instalación del sistema. Con ello pasaron las 16 comprobaciones en server-ia. El diagnóstico y los controles con errores deliberados están en `resultados/server-ia_20261210/diagnostico_sanitizer/`, y el resumen de las comprobaciones reales está en `sanitizer.json` dentro de la carpeta de resultados. Los intentos fallidos originales se conservan.
 
 `ejecutar_campana.py` conserva cada comando completado en `registros.jsonl`. Si se interrumpe, la misma orden reanuda la campaña y comprueba que las fuentes coinciden con el manifiesto original. Las llamadas a MPI y las versiones de CPU/GPU se ejecutan de forma sucesiva.
 
