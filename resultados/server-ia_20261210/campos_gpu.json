@@ -1,0 +1,50 @@
+[
+  {
+    "version": "gpu",
+    "modo": 0,
+    "N": 1025,
+    "pasos": 512,
+    "dif_max": 0.0,
+    "errores_firma": {
+      "suma": 0.0,
+      "norma2": 0.0,
+      "maxabs": 0.0
+    }
+  },
+  {
+    "version": "gpu_rapida",
+    "modo": 0,
+    "N": 1025,
+    "pasos": 512,
+    "dif_max": 0.0,
+    "errores_firma": {
+      "suma": 0.0,
+      "norma2": 0.0,
+      "maxabs": 0.0
+    }
+  },
+  {
+    "version": "gpu",
+    "modo": 1,
+    "N": 1025,
+    "pasos": 512,
+    "dif_max": 3.814697265625e-05,
+    "errores_firma": {
+      "suma": 1.7710403500806986e-08,
+      "norma2": 3.014281255001501e-08,
+      "maxabs": 0.0
+    }
+  },
+  {
+    "version": "gpu_rapida",
+    "modo": 1,
+    "N": 1025,
+    "pasos": 512,
+    "dif_max": 3.814697265625e-05,
+    "errores_firma": {
+      "suma": 1.926760725597371e-08,
+      "norma2": 5.973531837058928e-08,
+      "maxabs": 0.0
+    }
+  }
+]

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Lab2_ej6_roofline.py - dibuja el diagrama roofline del Ejercicio 6 con los
-cuatro techos MEDIDOS y los puntos medidos (ver Lab2_ej6_analisis.md para el
-detalle de cada cifra y de dónde sale).
+cuatro techos MEDIDOS y los puntos registrados en roofline.json. Cada campaña
+conserva sus propios techos y su convenio de operaciones y bytes.
 
 Los techos de memoria salen de programas independientes del Jacobi
 (Lab2_stream_cpu, Lab2_stream_gpu): si salieran de los tiempos del propio
@@ -10,9 +10,13 @@ de dibujar, el script comprueba que ningún punto quede por encima de su techo:
 si pasa, hay un error en la cuenta de bytes o en la medida del techo, y se
 avisa en vez de dibujar un diagrama imposible.
 
-Uso: python3 Lab2_ej6_roofline.py   (escribe Lab2_ej6_roofline.png)
+Uso: python3 Lab2_ej6_roofline.py --datos resultados/campana/roofline.json
+     --salida resultados/campana/roofline.png
 """
 import sys
+import argparse
+import json
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -24,30 +28,6 @@ AZUL = "#2F5D9A"   # CPU
 VERDE = "#1E7A4D"  # GPU
 TINTA = "#262626"
 
-# --- techos medidos ----------------------------------------------------------
-# RELLENAR con las medidas en la máquina de medida antes de dibujar.
-BW_CPU = None        # GB/s: Lab2_stream_cpu <hilos>, el mayor gbs_12B_max al barrer hilos
-BW_GPU = None        # GB/s: Lab2_stream_gpu, gbs_max
-COMPUTE_CPU = None   # GFLOP/s: Lab2_techo_cpu (CADENAS = 64), el mayor al barrer de 1 a 16 hilos
-COMPUTE_GPU = 8000.0  # GFLOP/s: Lab2_techo_gpu, sostenido (ver la nota del turbo en el análisis)
-
-# --- convenio de la cuenta (apartado 1 del análisis) -------------------------
-BYTES_FLOAT = 8    # bytes por casilla en float: 4 leídos de la malla vieja + 4 escritos
-BYTES_DOUBLE = 16  # lo mismo en double
-OPS_MODO0 = 5
-OPS_MODO1 = 33     # 21 de aritmética + 4 exponenciales a 3 operaciones cada una
-
-# --- puntos medidos: (nombre, plataforma, operaciones, bytes, GOP/s) ---------
-# GOP/s = operaciones por casilla × casillas interiores × pasos / tiempo.
-puntos = [
-    ("CPU, modo 0", "CPU", OPS_MODO0, BYTES_FLOAT, 14.57),           # Lab2_omp 8192 20 0 16 5
-    ("CPU, modo 1", "CPU", OPS_MODO1, BYTES_FLOAT, 14.15),           # Lab2_omp 8192 5 1 16 5
-    ("CPU, modo 0, double", "CPU", OPS_MODO0, BYTES_DOUBLE, 5.88),   # Lab2_ej1_double 4096 200 0 5
-    ("GPU, modo 0", "GPU", OPS_MODO0, BYTES_FLOAT, 164.0),           # Lab2_ej4 8192 20 0 32 8 5 (kernel)
-    ("GPU, modo 1", "GPU", OPS_MODO1, BYTES_FLOAT, 1065.8),          # Lab2_ej4 8192 20 1 32 8 5 (kernel)
-]
-
-
 def es(v, dec=1):
     """Número con formato español: coma decimal y espacio para los miles."""
     texto = f"{v:,.{dec}f}".replace(",", " ").replace(".", ",")
@@ -55,12 +35,15 @@ def es(v, dec=1):
 
 
 def main():
-    faltan = [n for n, v in (("BW_CPU", BW_CPU), ("BW_GPU", BW_GPU),
-                             ("COMPUTE_CPU", COMPUTE_CPU)) if v is None]
-    if faltan:
-        sys.exit("faltan techos por medir y rellenar arriba: " + ", ".join(faltan))
-
-    techos = {"CPU": (BW_CPU, COMPUTE_CPU, AZUL), "GPU": (BW_GPU, COMPUTE_GPU, VERDE)}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--datos", type=Path, required=True, help="roofline.json de analizar_campana.py")
+    parser.add_argument("--salida", type=Path, default=Path("Lab2_ej6_roofline.png"))
+    args = parser.parse_args()
+    datos = json.loads(args.datos.read_text())
+    techos = {nombre: (datos["techos"][nombre]["bw"], datos["techos"][nombre]["compute"], color)
+              for nombre, color in (("CPU", AZUL), ("GPU", VERDE))}
+    puntos = [(p["nombre"], p["plataforma"], p["ops"], p["bytes"], p["gops"])
+              for p in datos["puntos"]]
 
     # Comprobación de coherencia: ningún punto puede superar su techo
     incoherente = False
@@ -98,11 +81,20 @@ def main():
     for nombre, plat, ops, byt, gops in puntos:
         color = techos[plat][2]
         inten = ops / byt
-        ax.scatter([inten], [gops], color=color, marker=marcas[nombre], s=70, zorder=5,
+        ax.scatter([inten], [gops], color=color, marker=marcas.get(nombre, "D"), s=70, zorder=5,
                    edgecolor="white", linewidth=0.8)
         # etiqueta a la derecha y algo por debajo: ahí la rampa ya ha subido
-        ax.annotate(nombre, (inten, gops), xytext=(8, -7), textcoords="offset points",
-                    fontsize=8.3, color=TINTA, ha="left", va="top")
+        offsets = {"CPU, modo 0": (55, -50),
+                   "CPU, modo 0, secuencial float": (55, 0),
+                   "CPU, modo 0, double": (10, 15)}
+        etiquetas = {"CPU, modo 0": "CPU OpenMP, modo 0",
+                     "CPU, modo 1": "CPU OpenMP, modo 1",
+                     "CPU, modo 0, secuencial float": "CPU serie, float",
+                     "CPU, modo 0, double": "CPU serie, double"}
+        offset = offsets.get(nombre, (8, -7))
+        ax.annotate(etiquetas.get(nombre, nombre), (inten, gops), xytext=offset, textcoords="offset points",
+                    fontsize=8.3, color=TINTA, ha="left", va="top",
+                    arrowprops={"arrowstyle": "-", "color": color, "lw": .7})
 
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -118,8 +110,9 @@ def main():
         ax.spines[s].set_visible(False)
 
     fig.tight_layout()
-    fig.savefig("Lab2_ej6_roofline.png", dpi=200, facecolor="white")
-    print("figura guardada en Lab2_ej6_roofline.png")
+    fig.savefig(args.salida, dpi=200, facecolor="white")
+    plt.close(fig)
+    print(f"figura guardada en {args.salida}")
 
 
 if __name__ == "__main__":

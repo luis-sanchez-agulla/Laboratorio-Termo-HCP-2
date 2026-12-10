@@ -1,0 +1,40 @@
+
+=== Tabla de firmas: N=1024, pasos=512 ===
+tolerancias: firma, error relativo <= 1e-05; campo, diferencia maxima <= 1e-03 grados
+version  modo trab.           suma         norma2     maxabs   err.rel.  dif.campo  veredicto
+sec      0    1       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      0    1       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      0    4       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      0    8       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      0    1       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      0    4       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      0    8       2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+cuda     0    256     2.204504e+07   5.139729e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+sec      1    1       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      1    1       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      1    4       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+omp      1    8       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      1    1       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      1    4       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+mpi      1    8       2.191411e+07   5.004568e+08   100.0000   0.00e+00   0.00e+00  OK (campo exacto)
+cuda     1    256     2.191411e+07   5.004568e+08   100.0000   3.02e-08   3.81e-05  OK (dentro de tolerancia)
+
+=== El reparto que no divide ===
+N= 1000 P=7  resto=6  err.rel.max=0.00e+00  dif.campo=0.00e+00  OK
+N= 1001 P=6  resto=5  err.rel.max=0.00e+00  dif.campo=0.00e+00  OK
+
+=== La misma ejecucion cinco veces (MPI, N=2048, P=4, modo 0) ===
+  ejecucion 1: suma=8.489287713765e+07 norma2=1.768067623305e+09 maxabs=100.000000
+  ejecucion 2: suma=8.489287713765e+07 norma2=1.768067623305e+09 maxabs=100.000000
+  ejecucion 3: suma=8.489287713765e+07 norma2=1.768067623305e+09 maxabs=100.000000
+  ejecucion 4: suma=8.489287713765e+07 norma2=1.768067623305e+09 maxabs=100.000000
+  ejecucion 5: suma=8.489287713765e+07 norma2=1.768067623305e+09 maxabs=100.000000
+firma identica en las cinco ejecuciones: SI
+
+=== La comparacion mal hecha a proposito (float vs double) ===
+N=1024, pasos=300, modo 0: campo en float frente a la referencia en double
+  mayor diferencia casilla a casilla: 2.87e-05 grados
+  campo con la tolerancia del Laboratorio 1 (1e-09): FALLO (esperado)
+  campo con la tolerancia de este laboratorio (1e-03): OK (esperado)
+  firma con 1e-09: err.rel.max=5.04e-08 -> FALLO (esperado)
+  firma con 1e-05:  err.rel.max=5.04e-08 -> OK (esperado)

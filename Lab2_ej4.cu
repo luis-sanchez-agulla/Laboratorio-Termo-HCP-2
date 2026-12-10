@@ -108,12 +108,6 @@ static int compara(const void *a, const void *b)
   return (x > y) - (x < y);
 }
 
-static double mediana(double *v, int n)
-{
-  qsort(v, (size_t)n, sizeof(double), compara);
-  return v[n / 2];
-}
-
 int main(int argc, char **argv)
 {
   if (argc < 6)
@@ -174,6 +168,11 @@ int main(int argc, char **argv)
   double *t_subida = (double *)malloc((size_t)reps * sizeof(double));
   double *t_kernel = (double *)malloc((size_t)reps * sizeof(double));
   double *t_bajada = (double *)malloc((size_t)reps * sizeof(double));
+  if (!t_total || !t_subida || !t_kernel || !t_bajada)
+  {
+    fprintf(stderr, "sin memoria para los tiempos\n");
+    return 1;
+  }
 
   /* Una repeticion completa: reinicia el anfitrion, sube, hace los `pasos`
      kernels enteros en la GPU y baja. Se usa para el calentamiento y para
@@ -194,6 +193,7 @@ int main(int argc, char **argv)
     for (int t = 0; t < pasos; t++)
     {
       kernel_paso<<<rejilla, bloque>>>(in, out, N, modo);
+      CUDA_CHECK(cudaGetLastError());
       real *tmp = in;
       in = out;
       out = tmp;
@@ -228,10 +228,18 @@ int main(int argc, char **argv)
     if (t_total[k] < tot_min) tot_min = t_total[k];
     if (t_total[k] > tot_max) tot_max = t_total[k];
   }
-  double tot_med = mediana(t_total, reps);
-  double sub_med = mediana(t_subida, reps);
-  double ker_med = mediana(t_kernel, reps);
-  double baj_med = mediana(t_bajada, reps);
+  /* Se seleccionan las fases de LA MISMA repeticion mediana del total. */
+  double *ordenados = (double *)malloc((size_t)reps * sizeof(double));
+  if (!ordenados) { fprintf(stderr, "sin memoria\n"); return 1; }
+  for (int k = 0; k < reps; k++) ordenados[k] = t_total[k];
+  qsort(ordenados, (size_t)reps, sizeof(double), compara);
+  double tot_med = ordenados[reps / 2];
+  int elegida = 0;
+  while (t_total[elegida] != tot_med) elegida++;
+  double sub_med = t_subida[elegida];
+  double ker_med = t_kernel[elegida];
+  double baj_med = t_bajada[elegida];
+  free(ordenados);
   double pct_transf = 100.0 * (sub_med + baj_med) / (sub_med + ker_med + baj_med);
 
   firma_t f;
@@ -261,11 +269,11 @@ int main(int argc, char **argv)
   free(t_subida);
   free(t_kernel);
   free(t_bajada);
-  cudaFree(d_u);
-  cudaFree(d_v);
-  cudaEventDestroy(e_ini);
-  cudaEventDestroy(e_subida);
-  cudaEventDestroy(e_kernel);
-  cudaEventDestroy(e_bajada);
+  CUDA_CHECK(cudaFree(d_u));
+  CUDA_CHECK(cudaFree(d_v));
+  CUDA_CHECK(cudaEventDestroy(e_ini));
+  CUDA_CHECK(cudaEventDestroy(e_subida));
+  CUDA_CHECK(cudaEventDestroy(e_kernel));
+  CUDA_CHECK(cudaEventDestroy(e_bajada));
   return 0;
 }

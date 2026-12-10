@@ -1,0 +1,68 @@
+{
+  "techos": {
+    "CPU": {
+      "bw": 34.76,
+      "compute": 844.019
+    },
+    "GPU": {
+      "bw": 336.37,
+      "compute": 10452.105
+    }
+  },
+  "puntos": [
+    {
+      "nombre": "CPU, modo 0",
+      "plataforma": "CPU",
+      "ops": 5,
+      "bytes": 12,
+      "version": "omp",
+      "trabajadores_o_hilos_bloque": 6,
+      "gops": 12.95838509196777
+    },
+    {
+      "nombre": "CPU, modo 1",
+      "plataforma": "CPU",
+      "ops": 33,
+      "bytes": 12,
+      "version": "omp",
+      "trabajadores_o_hilos_bloque": 12,
+      "gops": 23.46244448698437
+    },
+    {
+      "nombre": "GPU, modo 0",
+      "plataforma": "GPU",
+      "ops": 5,
+      "bytes": 8,
+      "version": "gpu",
+      "trabajadores_o_hilos_bloque": 256,
+      "gops": 199.59370737408915
+    },
+    {
+      "nombre": "GPU, modo 1",
+      "plataforma": "GPU",
+      "ops": 33,
+      "bytes": 8,
+      "version": "gpu",
+      "trabajadores_o_hilos_bloque": 256,
+      "gops": 1297.1834823997683
+    },
+    {
+      "nombre": "CPU, modo 0, double",
+      "plataforma": "CPU",
+      "ops": 5,
+      "bytes": 24,
+      "version": "sec_double",
+      "trabajadores_o_hilos_bloque": 1,
+      "gops": 6.598002227529027
+    },
+    {
+      "nombre": "CPU, modo 0, secuencial float",
+      "plataforma": "CPU",
+      "ops": 5,
+      "bytes": 12,
+      "version": "sec_float",
+      "trabajadores_o_hilos_bloque": 1,
+      "gops": 13.553512816236712
+    }
+  ]
+}

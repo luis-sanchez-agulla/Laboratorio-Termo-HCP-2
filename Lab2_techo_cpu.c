@@ -76,7 +76,7 @@ int main(int argc, char **argv)
       {
         /* 1 multiplicacion + 1 suma por acumulador y paso: ni lee ni
            escribe memoria, solo registros. */
-        a[c] = a[c] * (real)1.0000001 + (real)0.0000001;
+        a[c] = a[c] * (real)0.999999 + (real)0.000001;
       }
     }
 

@@ -42,7 +42,7 @@ __global__ void kernel_techo(long iters, float *salida)
     #pragma unroll
     for (int c = 0; c < CADENAS; c++)
     {
-      a[c] = a[c] * 1.0000001f + 0.0000001f;
+      a[c] = a[c] * 0.999999f + 0.000001f;
     }
   }
 

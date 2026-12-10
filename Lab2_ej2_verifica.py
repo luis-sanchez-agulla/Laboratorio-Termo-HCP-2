@@ -18,6 +18,8 @@ Uso: python3 Lab2_ej2_verifica.py [--omitir-compilacion]
 """
 import argparse
 import array
+import math
+import os
 import shutil
 import subprocess
 import sys
@@ -64,9 +66,13 @@ def dif_max(a, b):
         raise SystemExit("los dos campos no tienen el mismo tamano")
     try:
         import numpy as np
-        return float(np.max(np.abs(np.asarray(a, dtype=np.float64)
-                                    - np.asarray(b, dtype=np.float64))))
+        x, y = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+        if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+            return math.inf
+        return float(np.max(np.abs(x - y)))
     except ImportError:
+        if any(not math.isfinite(x) for x in a) or any(not math.isfinite(x) for x in b):
+            return math.inf
         return max(abs(x - y) for x, y in zip(a, b))
 
 
@@ -119,6 +125,7 @@ def compila(omitir):
     if shutil.which("nvcc"):
         binarios["Lab2_ej4"] = ["nvcc", "-O3", "-ccbin", "g++-13",
                                   "-o", "Lab2_ej4", "Lab2_ej4.cu", "heat.c", "-lm"]
+        binarios["Lab2_ej4"][3] = os.environ.get("NVCC_CCBIN", "g++-12")
     else:
         print("aviso: no se encuentra nvcc; se omite la version CUDA de la tabla")
 
@@ -178,7 +185,8 @@ def tabla_firmas(N, pasos, reps, binarios):
         d = dif_max(lee_campo(fila["campo"], fila["precision"]),
                     lee_campo(ref["campo"], ref["precision"]))
         fila["dif_campo"] = d
-        if not ok or d > TOL_CAMPO:
+        exacto = fila["version"] != "cuda" or fila["modo"] == 0
+        if not ok or not math.isfinite(d) or d > TOL_CAMPO or (exacto and d != 0.0):
             veredicto = "FALLO"
         elif d == 0.0:
             veredicto = "OK (campo exacto)"
@@ -187,6 +195,8 @@ def tabla_firmas(N, pasos, reps, binarios):
         print(f"{fila['version']:8s} {fila['modo']:<4d} {fila['trabajadores']:<5d} "
               f"{fila['suma']:14.6e} {fila['norma2']:14.6e} {fila['maxabs']:10.4f}  "
               f"{err_max:9.2e}  {d:9.2e}  {veredicto}")
+        if veredicto == "FALLO":
+            raise SystemExit("La verificacion ha fallado; los tiempos no son aceptables.")
     return filas
 
 
@@ -203,6 +213,8 @@ def reparto_no_divide(binarios):
         d = dif_max(lee_campo(c_mpi, "float"), lee_campo(c_sec, "float"))
         print(f"N={N:5d} P={P}  resto={N % P}  err.rel.max={max(errores.values()):.2e}  "
               f"dif.campo={d:.2e}  {'OK' if ok and d <= TOL_CAMPO else 'FALLO'}")
+        if not ok or d != 0.0:
+            raise SystemExit("Fallo en el reparto MPI no divisible.")
 
 
 def misma_ejecucion_cinco_veces(binarios):
@@ -217,6 +229,8 @@ def misma_ejecucion_cinco_veces(binarios):
     iguales = all(f["suma"] == firmas[0]["suma"] and f["norma2"] == firmas[0]["norma2"]
                   and f["maxabs"] == firmas[0]["maxabs"] for f in firmas)
     print("firma identica en las cinco ejecuciones:" , "SI" if iguales else "NO")
+    if not iguales:
+        raise SystemExit("La firma MPI cambia entre ejecuciones identicas.")
 
 
 def comparacion_mal_hecha(binarios):
@@ -239,6 +253,8 @@ def comparacion_mal_hecha(binarios):
           f"{'OK' if ok_lab1 else 'FALLO (esperado)'}")
     print(f"  firma con {TOL_FIRMA:.0e}:  err.rel.max={max(err_float.values()):.2e} -> "
           f"{'OK (esperado)' if ok_float else 'FALLO'}")
+    if not math.isfinite(d) or d <= TOL_LAB1 or d > TOL_CAMPO or not ok_float:
+        raise SystemExit("La prueba float/double no ha dado el resultado esperado.")
 
 
 def main():
