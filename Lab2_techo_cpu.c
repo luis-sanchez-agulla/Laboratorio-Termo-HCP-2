@@ -4,6 +4,15 @@
    instruccion sin tocar memoria), sin sincronizar dentro del bucle medido,
    escalado de 1 a `hilos` trabajadores.
 
+   Por que 64 cadenas y no 8: con -O3 -march=native el compilador mete 8
+   floats en UN registro AVX de 256 bits, asi que 8 acumuladores son una sola
+   cadena de FMA, y cada FMA tiene que esperar a que acabe el anterior (unos
+   4 ciclos de latencia). Eso mide la LATENCIA del FMA, no su rendimiento.
+   Para llenar las dos unidades de FMA de un nucleo hacen falta al menos
+   latencia x unidades = 4 x 2 = 8 cadenas vectoriales independientes, es
+   decir, 64 floats. Medido en la preparacion: con un hilo, 8 cadenas dan
+   ~10 GFLOP/s y 64 cadenas ~87 GFLOP/s.
+
    Uso:   ./Lab2_techo_cpu hilos [iteraciones]
 
    Imprime una linea CSV con los GFLOP/s sostenidos. El techo de la maquina
@@ -17,7 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define CADENAS 8 /* acumuladores independientes por hilo */
+#define CADENAS 64 /* acumuladores independientes por hilo (8 registros AVX) */
 
 int main(int argc, char **argv)
 {

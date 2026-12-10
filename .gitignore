@@ -1,1 +1,28 @@
 CAR_Lab2_TermoHPC II — Proyecto final - de MPI a la GPU.pdf
+
+# Ejecutables (se compilan en cada maquina; no se suben)
+Lab2_ej1
+Lab2_ej1_double
+Lab2_omp
+Lab2_omp_double
+Lab2_ej3
+Lab2_ej3_double
+Lab2_ej4
+Lab2_ej4_double
+Lab2_ej4_rapido
+Lab2_ej5_techo
+Lab2_techo_cpu
+Lab2_techo_gpu
+Lab2_stream_cpu
+Lab2_stream_gpu
+ej1_trivial
+*.exe
+*.o
+a.out
+
+# Campos binarios que generan las pruebas de verificacion
+campos/
+*.bin
+
+# Python
+__pycache__/

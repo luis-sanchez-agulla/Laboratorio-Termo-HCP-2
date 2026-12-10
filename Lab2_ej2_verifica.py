@@ -5,12 +5,19 @@ que pide el ejercicio: el reparto que no divide, la misma ejecucion repetida,
 y la comparacion float/double hecha a proposito con la tolerancia que ya NO
 vale (la del Laboratorio 1).
 
+Ademas de la firma, compara los CAMPOS casilla a casilla: cada version
+guarda su campo final en binario (argumento fichero_campo) y se calcula la
+mayor diferencia absoluta contra el de la secuencial. Es lo que permite decir
+que OpenMP y MPI salen bit a bit identicos (diferencia exactamente 0) y
+medir cuanto se separa la GPU en el modo 1, como pide el apartado V.C.
+
 No mide tiempos con animo de informe de rendimiento (eso es el Ejercicio 5);
-aqui los `reps` son minimos porque lo unico que importa es la firma.
+aqui los `reps` son minimos porque lo unico que importa es el resultado.
 
 Uso: python3 Lab2_ej2_verifica.py [--omitir-compilacion]
 """
 import argparse
+import array
 import shutil
 import subprocess
 import sys
@@ -21,7 +28,12 @@ ROOT = Path(__file__).resolve().parent
 # Mismo criterio que firma_ok() en heat.c: error relativo <= tol en las tres
 # componentes de la firma (suma, norma2, maxabs).
 TOL_FIRMA = 1e-5
-TOL_LAB1 = 1e-9  # la tolerancia (en double) del Laboratorio 1: ya no vale aqui
+# Criterio del campo (apartado V.C): mayor diferencia casilla a casilla <= 1e-3
+# grados, unas 30 veces la mayor diferencia esperable entre float y double.
+TOL_CAMPO = 1e-3
+TOL_LAB1 = 1e-9  # la tolerancia del Laboratorio 1 (en double): ya no vale aqui
+
+CAMPOS = ROOT / "campos"  # aqui se guardan los campos finales en binario
 
 
 def error_relativo(x, r):
@@ -36,6 +48,34 @@ def firma_ok(a, b, tol):
     errores = {c: error_relativo(a[c], b[c]) for c in campos}
     ok = all(errores[c] <= tol for c in campos)
     return ok, errores
+
+
+def lee_campo(ruta, precision):
+    """Lee un campo guardado por cualquiera de las versiones (float o double)."""
+    datos = array.array("d" if precision == "double" else "f")
+    with open(ruta, "rb") as f:
+        datos.frombytes(f.read())
+    return datos
+
+
+def dif_max(a, b):
+    """Mayor diferencia absoluta casilla a casilla (como campo_dif_max en heat.c)."""
+    if len(a) != len(b):
+        raise SystemExit("los dos campos no tienen el mismo tamano")
+    try:
+        import numpy as np
+        return float(np.max(np.abs(np.asarray(a, dtype=np.float64)
+                                    - np.asarray(b, dtype=np.float64))))
+    except ImportError:
+        return max(abs(x - y) for x, y in zip(a, b))
+
+
+def ruta_campo(nombre):
+    CAMPOS.mkdir(exist_ok=True)
+    ruta = CAMPOS / f"{nombre}.bin"
+    if ruta.exists():
+        ruta.unlink()  # MPI escribe con MPI_File_write_at y no trunca el fichero
+    return ruta
 
 
 def run(cmd):
@@ -93,25 +133,39 @@ def compila(omitir):
 def tabla_firmas(N, pasos, reps, binarios):
     filas = []
     for modo in (0, 1):
-        sec = parsea(run([ROOT / "Lab2_ej1", N, pasos, modo, reps]))
+        campo = ruta_campo(f"sec_m{modo}")
+        sec = parsea(run([ROOT / "Lab2_ej1", N, pasos, modo, reps, campo]))
+        sec["campo"] = campo
         filas.append(sec)
 
         for hilos in (1, 4, 8):
-            fila = parsea(run([ROOT / "Lab2_omp", N, pasos, modo, hilos, reps]))
+            campo = ruta_campo(f"omp{hilos}_m{modo}")
+            fila = parsea(run([ROOT / "Lab2_omp", N, pasos, modo, hilos, reps, campo]))
+            fila["campo"] = campo
             filas.append(fila)
 
         for procs in (1, 4, 8):
+            campo = ruta_campo(f"mpi{procs}_m{modo}")
             salida = run(["mpirun", "--oversubscribe", "-np", str(procs),
-                          str(ROOT / "Lab2_ej3"), str(N), str(pasos), str(modo), str(reps)])
-            filas.append(parsea(salida))
+                          str(ROOT / "Lab2_ej3"), str(N), str(pasos), str(modo), str(reps),
+                          str(campo)])
+            fila = parsea(salida)  # Lab2_ej3 anade 2 columnas: se ignoran aqui
+            fila["campo"] = campo
+            filas.append(fila)
 
         if "Lab2_ej4" in binarios:
-            salida = run([ROOT / "Lab2_ej4", N, pasos, modo, 32, 8, reps])
+            campo = ruta_campo(f"cuda_m{modo}")
+            salida = run([ROOT / "Lab2_ej4", N, pasos, modo, 32, 8, reps, campo])
             # Lab2_ej4 anade columnas extra: solo nos interesan las 13 comunes
-            filas.append(parsea(",".join(salida.split(",")[:13])))
+            fila = parsea(",".join(salida.split(",")[:13]))
+            fila["campo"] = campo
+            filas.append(fila)
 
     print(f"\n=== Tabla de firmas: N={N}, pasos={pasos} ===")
-    cabecera = f"{'version':8s} {'modo':4s} {'trab.':5s} {'suma':>14s} {'norma2':>14s} {'maxabs':>10s}  {'err.rel.':>9s}  veredicto"
+    print(f"tolerancias: firma, error relativo <= {TOL_FIRMA:.0e}; "
+          f"campo, diferencia maxima <= {TOL_CAMPO:.0e} grados")
+    cabecera = (f"{'version':8s} {'modo':4s} {'trab.':5s} {'suma':>14s} {'norma2':>14s} "
+                f"{'maxabs':>10s}  {'err.rel.':>9s}  {'dif.campo':>9s}  veredicto")
     print(cabecera)
     referencias = {}
     for fila in filas:
@@ -121,23 +175,34 @@ def tabla_firmas(N, pasos, reps, binarios):
         ref = referencias[fila["modo"]]
         ok, errores = firma_ok(fila, ref, TOL_FIRMA)
         err_max = max(errores.values())
-        veredicto = "OK" if ok else "FALLO"
+        d = dif_max(lee_campo(fila["campo"], fila["precision"]),
+                    lee_campo(ref["campo"], ref["precision"]))
+        fila["dif_campo"] = d
+        if not ok or d > TOL_CAMPO:
+            veredicto = "FALLO"
+        elif d == 0.0:
+            veredicto = "OK (campo exacto)"
+        else:
+            veredicto = "OK (dentro de tolerancia)"
         print(f"{fila['version']:8s} {fila['modo']:<4d} {fila['trabajadores']:<5d} "
               f"{fila['suma']:14.6e} {fila['norma2']:14.6e} {fila['maxabs']:10.4f}  "
-              f"{err_max:9.2e}  {veredicto}")
+              f"{err_max:9.2e}  {d:9.2e}  {veredicto}")
     return filas
 
 
 def reparto_no_divide(binarios):
     print("\n=== El reparto que no divide ===")
     for N, P in ((1000, 7), (1001, 6)):
-        sec = parsea(run([ROOT / "Lab2_ej1", N, 50, 0, 1]))
+        c_sec = ruta_campo(f"sec_N{N}")
+        c_mpi = ruta_campo(f"mpi_N{N}_P{P}")
+        sec = parsea(run([ROOT / "Lab2_ej1", N, 50, 0, 1, c_sec]))
         salida = run(["mpirun", "--oversubscribe", "-np", str(P),
-                      str(ROOT / "Lab2_ej3"), str(N), "50", "0", "1"])
+                      str(ROOT / "Lab2_ej3"), str(N), "50", "0", "1", str(c_mpi)])
         mpi = parsea(salida)
         ok, errores = firma_ok(mpi, sec, TOL_FIRMA)
+        d = dif_max(lee_campo(c_mpi, "float"), lee_campo(c_sec, "float"))
         print(f"N={N:5d} P={P}  resto={N % P}  err.rel.max={max(errores.values()):.2e}  "
-              f"{'OK' if ok else 'FALLO'}")
+              f"dif.campo={d:.2e}  {'OK' if ok and d <= TOL_CAMPO else 'FALLO'}")
 
 
 def misma_ejecucion_cinco_veces(binarios):
@@ -157,15 +222,23 @@ def misma_ejecucion_cinco_veces(binarios):
 def comparacion_mal_hecha(binarios):
     print("\n=== La comparacion mal hecha a proposito (float vs double) ===")
     N, pasos = 1024, 300
-    flt = parsea(run([ROOT / "Lab2_ej1", N, pasos, 0, 1]))
-    dbl = parsea(run([ROOT / "Lab2_ej1_double", N, pasos, 0, 1]))
+    c_flt = ruta_campo("float_1024")
+    c_dbl = ruta_campo("double_1024")
+    flt = parsea(run([ROOT / "Lab2_ej1", N, pasos, 0, 1, c_flt]))
+    dbl = parsea(run([ROOT / "Lab2_ej1_double", N, pasos, 0, 1, c_dbl]))
+    d = dif_max(lee_campo(c_flt, "float"), lee_campo(c_dbl, "double"))
     ok_lab1, err_lab1 = firma_ok(flt, dbl, TOL_LAB1)
     ok_float, err_float = firma_ok(flt, dbl, TOL_FIRMA)
-    print(f"N={N}, pasos={pasos}, modo 0")
-    print(f"  con la tolerancia del Laboratorio 1 (double, {TOL_LAB1:.0e}): "
-          f"err.rel.max={max(err_lab1.values()):.2e} -> {'OK' if ok_lab1 else 'FALLO (esperado)'}")
-    print(f"  con la tolerancia de este laboratorio (float, {TOL_FIRMA:.0e}):  "
-          f"err.rel.max={max(err_float.values()):.2e} -> {'OK (esperado)' if ok_float else 'FALLO'}")
+    print(f"N={N}, pasos={pasos}, modo 0: campo en float frente a la referencia en double")
+    print(f"  mayor diferencia casilla a casilla: {d:.2e} grados")
+    print(f"  campo con la tolerancia del Laboratorio 1 ({TOL_LAB1:.0e}): "
+          f"{'OK' if d <= TOL_LAB1 else 'FALLO (esperado)'}")
+    print(f"  campo con la tolerancia de este laboratorio ({TOL_CAMPO:.0e}): "
+          f"{'OK (esperado)' if d <= TOL_CAMPO else 'FALLO'}")
+    print(f"  firma con {TOL_LAB1:.0e}: err.rel.max={max(err_lab1.values()):.2e} -> "
+          f"{'OK' if ok_lab1 else 'FALLO (esperado)'}")
+    print(f"  firma con {TOL_FIRMA:.0e}:  err.rel.max={max(err_float.values()):.2e} -> "
+          f"{'OK (esperado)' if ok_float else 'FALLO'}")
 
 
 def main():

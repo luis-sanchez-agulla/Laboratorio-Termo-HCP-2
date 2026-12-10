@@ -19,9 +19,22 @@
 
    Uso:  mpirun -np P ./Lab2_ej3 N pasos modo [repeticiones] [fichero_campo]
 
+   Salida CSV: las 13 columnas comunes a todas las versiones y dos mas,
+   frac_comunicacion (0 a 1) y t_comunicacion_max (segundos, el del proceso
+   que mas tiempo ha pasado comunicando), las dos de la repeticion mediana.
+
    El reloj es MPI_Wtime(): una barrera antes de arrancar y, al final, el
    maximo (MPI_MAX) entre todos los procesos, porque el tiempo del conjunto es
    el del mas lento (apartado V.F).
+
+   El coste de hablar (Ejercicio 3, [MED]): cada proceso cronometra aparte el
+   tiempo que pasa dentro de intercambia_halos. La fraccion de comunicacion
+   es la suma de esos tiempos de todos los procesos entre la suma de sus
+   tiempos totales, es decir, la fraccion media del tiempo que un proceso
+   pasa comunicando. Incluye tambien lo que un proceso espera a que su vecino
+   llegue al intercambio: es el precio de la sincronizacion de cada iteracion,
+   que no existia en la version con OpenMP. Se publica la de la repeticion
+   cuyo tiempo es la mediana.
 
    Compilacion:
      mpicc -O3 -march=native -Wall -Wextra -o Lab2_ej3 Lab2_ej3.c heat.c -lm
@@ -70,8 +83,10 @@ static void intercambia_halos(real *buf, int N, int propias,
    (propias+2) filas). Reinicializa las dos mallas en cada llamada, igual que
    las otras versiones, para que cada repeticion parta del mismo estado. */
 static real *jacobi_mpi(real *u, real *v, int N, int pasos, int modo,
-                         int propias, int fila_ini, int arriba, int abajo)
+                         int propias, int fila_ini, int arriba, int abajo,
+                         double *t_comm)
 {
+  *t_comm = 0.0;
   for (int li = 0; li < propias + 2; li++)
   {
     int gi = fila_ini - 1 + li; /* fila global que representa este halo/fila propia */
@@ -84,7 +99,9 @@ static real *jacobi_mpi(real *u, real *v, int N, int pasos, int modo,
 
   for (int t = 0; t < pasos; t++)
   {
+    double tc = MPI_Wtime();
     intercambia_halos(u, N, propias, arriba, abajo);
+    *t_comm += MPI_Wtime() - tc;
 
     for (int li = 1; li <= propias; li++)
     {
@@ -105,10 +122,20 @@ static real *jacobi_mpi(real *u, real *v, int N, int pasos, int modo,
   return u;
 }
 
+/* Una repeticion medida: el tiempo del conjunto (el del proceso mas lento)
+   y su desglose de comunicacion. Se ordenan por tiempo para sacar la
+   mediana sin separar cada tiempo de su fraccion. */
+typedef struct
+{
+  double t;          /* tiempo del proceso mas lento */
+  double frac;       /* fraccion media del tiempo en comunicacion */
+  double t_comm_max; /* tiempo de comunicacion del proceso que mas comunica */
+} medida_t;
+
 static int compara(const void *a, const void *b)
 {
-  double x = *(const double *)a;
-  double y = *(const double *)b;
+  double x = ((const medida_t *)a)->t;
+  double y = ((const medida_t *)b)->t;
   return (x > y) - (x < y);
 }
 
@@ -162,7 +189,7 @@ int main(int argc, char **argv)
   size_t n_local = (size_t)(propias + 2) * N;
   real *u = malloc(n_local * sizeof(real));
   real *v = malloc(n_local * sizeof(real));
-  double *t = malloc((size_t)reps * sizeof(double));
+  medida_t *t = malloc((size_t)reps * sizeof(medida_t));
   if (!u || !v || !t)
   {
     fprintf(stderr, "rank %d: sin memoria\n", rank);
@@ -170,17 +197,26 @@ int main(int argc, char **argv)
   }
 
   /* Calentamiento: no se mide */
-  real *r = jacobi_mpi(u, v, N, pasos, modo, propias, fila_ini, arriba, abajo);
+  double t_comm;
+  real *r = jacobi_mpi(u, v, N, pasos, modo, propias, fila_ini, arriba, abajo,
+                       &t_comm);
 
   for (int k = 0; k < reps; k++)
   {
     MPI_Barrier(MPI_COMM_WORLD);
     double t0 = MPI_Wtime();
-    r = jacobi_mpi(u, v, N, pasos, modo, propias, fila_ini, arriba, abajo);
+    r = jacobi_mpi(u, v, N, pasos, modo, propias, fila_ini, arriba, abajo,
+                   &t_comm);
     double dt = MPI_Wtime() - t0;
-    MPI_Allreduce(&dt, &t[k], 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+
+    double suma_dt, suma_comm;
+    MPI_Allreduce(&dt, &t[k].t, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+    MPI_Allreduce(&t_comm, &t[k].t_comm_max, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+    MPI_Allreduce(&dt, &suma_dt, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    MPI_Allreduce(&t_comm, &suma_comm, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    t[k].frac = suma_comm / suma_dt;
   }
-  qsort(t, (size_t)reps, sizeof(double), compara);
+  qsort(t, (size_t)reps, sizeof(medida_t), compara);
 
   /* Firma local: solo las filas PROPIAS (sin halos), cada una una vez */
   firma_t f_local, f_global;
@@ -193,9 +229,10 @@ int main(int argc, char **argv)
 
   if (rank == 0)
   {
-    printf("mpi,%s,%d,%d,%d,%d,%d,%.6f,%.6f,%.6f,%.12e,%.12e,%.6f\n",
-           PRECISION, N, pasos, modo, P, reps, t[0], t[reps / 2], t[reps - 1],
-           f_global.suma, f_global.norma2, f_global.maxabs);
+    printf("mpi,%s,%d,%d,%d,%d,%d,%.6f,%.6f,%.6f,%.12e,%.12e,%.6f,%.4f,%.6f\n",
+           PRECISION, N, pasos, modo, P, reps, t[0].t, t[reps / 2].t,
+           t[reps - 1].t, f_global.suma, f_global.norma2, f_global.maxabs,
+           t[reps / 2].frac, t[reps / 2].t_comm_max);
   }
 
   if (fichero)
