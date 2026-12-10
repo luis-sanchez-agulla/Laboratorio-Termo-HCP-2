@@ -332,7 +332,10 @@ def main():
         "12 bytes/elemento de la tríada. Es tráfico modelado bajo reutilización de filas, no contadores DRAM.",
         tabla([{"plataforma": k, "memoria_GB_s": v["bw"], "calculo_GFLOP_s": v["compute"]} for k,v in roof["techos"].items()]),
         tabla(points), tabla(diagnosis), "![Roofline](roofline.png)",
-        f"Predicción por razón de anchos de banda GPU/CPU: {gpu_bw/cpu_bw:.3f}. "
+        f"Razón bruta entre anchos de banda GPU/CPU: {gpu_bw/cpu_bw:.3f}. "
+        f"Con el convenio físico usado aquí (12 bytes/casilla en CPU frente a 8 en GPU), "
+        f"la predicción para el cálculo sin transferencias es (BW_GPU/BW_CPU)*(12/8) = "
+        f"{gpu_bw/cpu_bw*1.5:.3f} veces. "
         "Contrastar con recomendacion.csv, que incluye transferencias. "
         "Los techos se miden con programas independientes y no se importan de una ficha técnica. "
         "La exponencial y las llamadas a biblioteca pueden limitar un punto por debajo de ambos techos.",

@@ -8,6 +8,8 @@ La campaña del 10 de diciembre de 2026 se guarda en `resultados/server-ia_20261
 
 Los borradores `Lab2_ej6_analisis.md`, `Lab2_ej7_conclusion.md` y la imagen antigua `Lab2_ej6_roofline.png` de la raíz pertenecen al equipo de los autores originales. Para las cifras de server-ia se usan los archivos de la carpeta de resultados.
 
+`fuentes_sha256.json` conserva los hashes de los bytes copiados al servidor. `fuentes_sha256_lf.json` permite comprobar el mismo contenido normalizando CRLF a LF, porque Git puede convertir los finales de línea al clonar en otro sistema.
+
 ## Compilación y ejecución
 
 En server-ia hay CUDA Toolkit 12.0, GCC 13.3 y GCC/G++ 12. El compilador anfitrión de CUDA se fija a G++ 12, compatible con ese toolkit. La GPU es una RTX 3060, arquitectura SM 8.6.

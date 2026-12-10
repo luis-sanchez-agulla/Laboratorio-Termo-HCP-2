@@ -235,7 +235,7 @@ Para coherencia de tráfico se incluyen lecturas de write-allocate en CPU: 12 by
 
 ![Roofline](roofline.png)
 
-Predicción por razón de anchos de banda GPU/CPU: 9.677. Contrastar con recomendacion.csv, que incluye transferencias. Los techos se miden con programas independientes y no se importan de una ficha técnica. La exponencial y las llamadas a biblioteca pueden limitar un punto por debajo de ambos techos.
+Razón bruta entre anchos de banda GPU/CPU: 9.677. Con el convenio físico usado aquí (12 bytes/casilla en CPU frente a 8 en GPU), la predicción para el cálculo sin transferencias es (BW_GPU/BW_CPU)*(12/8) = 14.515 veces. Contrastar con recomendacion.csv, que incluye transferencias. Los techos se miden con programas independientes y no se importan de una ficha técnica. La exponencial y las llamadas a biblioteca pueden limitar un punto por debajo de ambos techos.
 
 ## Ejercicio 7
 
